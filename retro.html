@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Retro — Lizzie</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: linear-gradient(135deg, #F5F4FF 0%, #FFF 100%); color: #1A1A2E; min-height: 100vh; }
+
+  /* HEADER */
+  .header { padding: 24px 32px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #E8E7FF; background: white; }
+  .title { font-size: 24px; font-weight: 800; color: #1A1A2E; }
+  .title span { color: #6B5CE7; }
+  .session-meta { display: flex; gap: 12px; align-items: center; font-size: 13px; color: #888; flex-wrap: wrap; }
+  .session-input { border: 1.5px solid #E0DFFF; border-radius: 8px; padding: 6px 10px; font-size: 13px; outline: none; }
+  .session-input:focus { border-color: #6B5CE7; }
+  .new-btn { background: #6B5CE7; color: white; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .new-btn:hover { background: #5847d4; }
+  .share-btn { background: #F0EFFF; color: #6B5CE7; border: 1.5px solid #E0DFFF; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .share-btn:hover { background: #E0DFFF; }
+
+  /* PHASE BAR */
+  .phase-bar { display: flex; gap: 0; padding: 0 32px; background: white; border-bottom: 2px solid #E8E7FF; }
+  .phase-btn { padding: 14px 22px; font-size: 13px; font-weight: 700; border: none; background: none; cursor: pointer; color: #888; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+  .phase-btn:hover { color: #6B5CE7; }
+  .phase-btn.active { color: #6B5CE7; border-bottom-color: #6B5CE7; }
+  .phase-btn .num { display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: #E0DFFF; color: #6B5CE7; text-align: center; line-height: 22px; margin-right: 6px; font-size: 11px; }
+  .phase-btn.active .num { background: #6B5CE7; color: white; }
+
+  /* PANELS */
+  .panel { display: none; padding: 24px 32px; }
+  .panel.active { display: block; }
+
+  /* COLUMNS */
+  .columns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .col { background: white; border-radius: 16px; padding: 18px; box-shadow: 0 2px 12px rgba(107,92,231,0.07); min-height: 400px; }
+  .col-stop     { border-top: 5px solid #EF4444; }
+  .col-start    { border-top: 5px solid #10B981; }
+  .col-continue { border-top: 5px solid #6B5CE7; }
+  .col-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .col-title { font-size: 16px; font-weight: 800; }
+  .col-count { background: #F0EFFF; color: #6B5CE7; border-radius: 10px; padding: 2px 8px; font-size: 11px; font-weight: 700; margin-left: auto; }
+
+  .add-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .add-input { flex: 1; border: 1.5px solid #E0DFFF; border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; }
+  .add-input:focus { border-color: #6B5CE7; }
+  .add-btn { background: #6B5CE7; color: white; border: none; border-radius: 8px; padding: 0 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+  .card { background: #FAFAFE; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; line-height: 1.4; position: relative; transition: all 0.2s; }
+  .card.hidden { background: #F0EFFF; color: transparent; user-select: none; }
+  .card.hidden::before { content: '🔒 Hidden until reveal'; color: #999; font-style: italic; font-size: 12px; position: absolute; left: 12px; top: 10px; }
+  .card-del { position: absolute; top: 6px; right: 8px; background: none; border: none; color: #ccc; cursor: pointer; font-size: 14px; opacity: 0; transition: opacity 0.2s; }
+  .card:hover .card-del { opacity: 1; }
+  .card-del:hover { color: #EF4444; }
+
+  /* REVEAL BAR */
+  .reveal-bar { background: white; border-radius: 12px; padding: 16px 20px; display: flex; gap: 12px; align-items: center; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(107,92,231,0.07); }
+  .reveal-bar-text { flex: 1; font-size: 13px; color: #666; }
+  .reveal-bar strong { color: #1A1A2E; }
+  .reveal-btn { background: #10B981; color: white; border: none; border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .reveal-btn:hover { background: #0e9e72; }
+  .reveal-btn.danger { background: #EF4444; }
+  .reveal-btn.danger:hover { background: #d73c3c; }
+
+  /* THEMES */
+  .themes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
+  .theme { background: white; border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(107,92,231,0.07); border-left: 4px solid #6B5CE7; }
+  .theme-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .theme-name { font-size: 14px; font-weight: 800; flex: 1; border: none; background: transparent; color: #1A1A2E; outline: none; padding: 2px 4px; border-radius: 4px; }
+  .theme-name:focus { background: #F0EFFF; }
+  .theme-count { background: #F0EFFF; color: #6B5CE7; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+  .theme-card { font-size: 12px; padding: 6px 8px; background: #FAFAFE; border-radius: 6px; margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
+  .theme-card-tag { font-size: 9px; padding: 1px 4px; border-radius: 3px; font-weight: 700; }
+  .tag-stop     { background: #FEE2E2; color: #B91C1C; }
+  .tag-start    { background: #D1FAE5; color: #065F46; }
+  .tag-continue { background: #E0DFFF; color: #4338ca; }
+  .theme-vote-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #F0EFFF; }
+  .vote-btn { background: #F0EFFF; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; font-weight: 700; color: #6B5CE7; }
+  .vote-btn:hover { background: #E0DFFF; }
+  .vote-btn.voted { background: #6B5CE7; color: white; }
+  .vote-count { font-size: 18px; font-weight: 800; color: #6B5CE7; min-width: 28px; text-align: center; }
+  .theme-winner { background: linear-gradient(135deg, #fff3a8 0%, #ffe874 100%); border-left-color: #F5A623; }
+
+  .add-theme { background: #F0EFFF; border: 2px dashed #C7C5F0; border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; color: #6B5CE7; font-weight: 700; }
+  .add-theme:hover { background: #E0DFFF; }
+
+  /* AUTO GROUP */
+  .auto-group-btn { background: linear-gradient(135deg, #6B5CE7, #a78bfa); color: white; border: none; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .auto-group-btn:hover { opacity: 0.9; }
+
+  /* UNGROUPED */
+  .ungrouped { background: white; border-radius: 12px; padding: 14px; margin-top: 20px; box-shadow: 0 2px 8px rgba(107,92,231,0.07); }
+  .ungrouped-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #AAA; font-weight: 700; margin-bottom: 10px; }
+  .ungrouped-cards { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { background: #FAFAFE; border: 1px solid #E0DFFF; border-radius: 16px; padding: 4px 10px; font-size: 12px; cursor: grab; display: inline-flex; gap: 4px; align-items: center; }
+  .pill:hover { background: #F0EFFF; border-color: #6B5CE7; }
+  .pill.dragging { opacity: 0.4; }
+  .theme-drop { border: 2px dashed transparent; transition: border-color 0.15s; }
+  .theme-drop.drag-over { border-color: #6B5CE7; background: #FAFAFE; }
+
+  /* VOTES SUMMARY */
+  .vote-summary { background: linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%); color: white; border-radius: 12px; padding: 16px 20px; margin-bottom: 18px; }
+  .vote-summary-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .vote-summary strong { color: #a78bfa; }
+
+  /* ACTIONS */
+  .actions-table { background: white; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px rgba(107,92,231,0.07); }
+  .actions-grid { display: grid; grid-template-columns: 1.5fr 2.5fr 1fr 0.8fr 30px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .actions-grid.header-row { font-size: 10px; text-transform: uppercase; letter-spacing: 0.8px; color: #AAA; font-weight: 700; padding-bottom: 8px; border-bottom: 1px solid #F0EFFF; margin-bottom: 12px; }
+  .action-input { border: 1px solid #E0DFFF; border-radius: 6px; padding: 7px 10px; font-size: 12px; outline: none; background: #FAFAFE; }
+  .action-input:focus { border-color: #6B5CE7; background: white; }
+  .action-del { background: none; border: none; color: #ccc; cursor: pointer; font-size: 16px; }
+  .action-del:hover { color: #EF4444; }
+  .add-action-btn { background: #6B5CE7; color: white; border: none; border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  .add-action-btn:hover { background: #5847d4; }
+
+  .export-bar { display: flex; gap: 10px; margin-top: 20px; }
+  .export-btn { background: white; color: #6B5CE7; border: 2px solid #E0DFFF; border-radius: 8px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .export-btn:hover { background: #F0EFFF; }
+
+  .empty-hint { text-align: center; color: #BBB; font-size: 13px; padding: 30px 16px; font-style: italic; }
+  .back-link { color: #6B5CE7; text-decoration: none; font-size: 13px; font-weight: 600; }
+  .back-link:hover { text-decoration: underline; }
+
+  /* VOTER NAME */
+  .voter-label { font-size: 11px; color: #AAA; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="title">🔁 <span>Retro</span></div>
+    <a href="index.html" class="back-link">← Back to dashboard</a>
+  </div>
+  <div class="session-meta">
+    <input class="session-input" id="session-name" placeholder="Session name (e.g. Sprint 14 Retro)" style="width:220px" />
+    <input class="session-input" id="facilitator" placeholder="Facilitator" value="Lizzie" style="width:100px" />
+    <span class="voter-label">Your name:</span>
+    <input class="session-input" id="voter-name" placeholder="For voting" style="width:100px" />
+    <button class="share-btn" onclick="shareLink()">🔗 Copy link</button>
+    <button class="new-btn" onclick="newSession()">+ New Session</button>
+  </div>
+</div>
+
+<div class="phase-bar">
+  <button class="phase-btn active" onclick="showPhase('collect', this)"><span class="num">1</span>Collect</button>
+  <button class="phase-btn" onclick="showPhase('reveal', this)"><span class="num">2</span>Reveal & Group</button>
+  <button class="phase-btn" onclick="showPhase('vote', this)"><span class="num">3</span>Vote</button>
+  <button class="phase-btn" onclick="showPhase('actions', this)"><span class="num">4</span>Actions</button>
+</div>
+
+<!-- PHASE 1: COLLECT -->
+<div class="panel active" id="phase-collect">
+  <div class="reveal-bar">
+    <div class="reveal-bar-text">
+      <strong>📝 Collection phase.</strong> Everyone adds their cards. Cards stay hidden so no one is influenced by what others wrote.
+    </div>
+    <div style="font-size: 12px; color: #666;">Total cards: <strong id="total-count">0</strong></div>
+  </div>
+
+  <div class="columns">
+    <div class="col col-stop">
+      <div class="col-header">
+        <span style="font-size:20px">🛑</span>
+        <span class="col-title">STOP</span>
+        <span class="col-count" id="count-stop">0</span>
+      </div>
+      <div style="font-size: 11px; color: #888; margin-bottom: 10px;">What should we stop doing?</div>
+      <div class="add-row">
+        <input class="add-input" id="input-stop" placeholder="Add a card..." onkeydown="if(event.key==='Enter') addCard('stop')" />
+        <button class="add-btn" onclick="addCard('stop')">+</button>
+      </div>
+      <div id="cards-stop"></div>
+    </div>
+
+    <div class="col col-start">
+      <div class="col-header">
+        <span style="font-size:20px">🚀</span>
+        <span class="col-title">START</span>
+        <span class="col-count" id="count-start">0</span>
+      </div>
+      <div style="font-size: 11px; color: #888; margin-bottom: 10px;">What should we start doing?</div>
+      <div class="add-row">
+        <input class="add-input" id="input-start" placeholder="Add a card..." onkeydown="if(event.key==='Enter') addCard('start')" />
+        <button class="add-btn" onclick="addCard('start')">+</button>
+      </div>
+      <div id="cards-start"></div>
+    </div>
+
+    <div class="col col-continue">
+      <div class="col-header">
+        <span style="font-size:20px">💚</span>
+        <span class="col-title">CONTINUE</span>
+        <span class="col-count" id="count-continue">0</span>
+      </div>
+      <div style="font-size: 11px; color: #888; margin-bottom: 10px;">What should we keep doing?</div>
+      <div class="add-row">
+        <input class="add-input" id="input-continue" placeholder="Add a card..." onkeydown="if(event.key==='Enter') addCard('continue')" />
+        <button class="add-btn" onclick="addCard('continue')">+</button>
+      </div>
+      <div id="cards-continue"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 2: REVEAL & GROUP -->
+<div class="panel" id="phase-reveal">
+  <div class="reveal-bar">
+    <div class="reveal-bar-text">
+      <strong>👁️ Reveal & group.</strong> Show all the cards, then group them into themes. Drag pills from "Ungrouped" into themes.
+    </div>
+    <button class="reveal-btn" id="reveal-toggle" onclick="toggleReveal()">👁️ Reveal All</button>
+    <button class="auto-group-btn" onclick="autoGroup()">✨ Auto-group into themes</button>
+  </div>
+
+  <div class="columns">
+    <div class="col col-stop">
+      <div class="col-header"><span style="font-size:20px">🛑</span><span class="col-title">STOP</span><span class="col-count" id="reveal-count-stop">0</span></div>
+      <div id="reveal-cards-stop"></div>
+    </div>
+    <div class="col col-start">
+      <div class="col-header"><span style="font-size:20px">🚀</span><span class="col-title">START</span><span class="col-count" id="reveal-count-start">0</span></div>
+      <div id="reveal-cards-start"></div>
+    </div>
+    <div class="col col-continue">
+      <div class="col-header"><span style="font-size:20px">💚</span><span class="col-title">CONTINUE</span><span class="col-count" id="reveal-count-continue">0</span></div>
+      <div id="reveal-cards-continue"></div>
+    </div>
+  </div>
+
+  <div class="ungrouped" id="ungrouped-section" style="display:none;">
+    <div class="ungrouped-title">📦 Ungrouped cards — drag into a theme</div>
+    <div class="ungrouped-cards" id="ungrouped-cards"></div>
+  </div>
+
+  <div class="themes-grid" id="themes-grid" style="margin-top: 20px;">
+    <div class="add-theme" onclick="addTheme()">+ Add Theme</div>
+  </div>
+</div>
+
+<!-- PHASE 3: VOTE -->
+<div class="panel" id="phase-vote">
+  <div class="vote-summary">
+    <div class="vote-summary-row">
+      <div>🗳️ <strong>Voting phase.</strong> Each person gets 3 votes. Click a theme to vote — click again to remove.</div>
+      <div>Top 3 themes will be highlighted ⭐</div>
+    </div>
+  </div>
+  <div class="themes-grid" id="vote-themes-grid"></div>
+</div>
+
+<!-- PHASE 4: ACTIONS -->
+<div class="panel" id="phase-actions">
+  <div class="reveal-bar">
+    <div class="reveal-bar-text">
+      <strong>✅ Actions.</strong> Capture agreed actions with an owner and due date.
+    </div>
+    <button class="export-btn" onclick="exportActions()">📥 Export CSV</button>
+    <button class="export-btn" onclick="copySummary()">📋 Copy summary</button>
+  </div>
+
+  <div class="actions-table">
+    <div class="actions-grid header-row">
+      <div>Theme</div>
+      <div>Action</div>
+      <div>Owner</div>
+      <div>Due</div>
+      <div></div>
+    </div>
+    <div id="actions-list"></div>
+    <button class="add-action-btn" onclick="addAction()">+ Add Action</button>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+import { getFirestore, doc, collection, setDoc, addDoc, deleteDoc, updateDoc, onSnapshot, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB9GpiRKCDBSW5AwEey3t_n8Sr90nFBs0I",
+  authDomain: "renowned-retro.firebaseapp.com",
+  projectId: "renowned-retro",
+  storageBucket: "renowned-retro.firebasestorage.app",
+  messagingSenderId: "203797929282",
+  appId: "1:203797929282:web:30b649ed5334440e20fcdb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ── SESSION ID FROM URL ───────────────────────────────────────────
+const params = new URLSearchParams(location.search);
+let sessionId = params.get('s');
+if (!sessionId) {
+  sessionId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  params.set('s', sessionId);
+  history.replaceState({}, '', location.pathname + '?' + params.toString());
+}
+
+// ── FIRESTORE REFS ────────────────────────────────────────────────
+const sessionRef = doc(db, 'retros', sessionId);
+const cardsRef   = collection(db, 'retros', sessionId, 'cards');
+const themesRef  = collection(db, 'retros', sessionId, 'themes');
+const actionsRef = collection(db, 'retros', sessionId, 'actions');
+
+// ── LOCAL STATE ───────────────────────────────────────────────────
+let state = {
+  session: { name: '', facilitator: 'Lizzie', date: new Date().toISOString().split('T')[0] },
+  revealed: false,
+  cards: [],
+  themes: [],
+  actions: [],
+};
+
+// Per-browser voter identity (not synced)
+let currentVoter = localStorage.getItem('retro_voter') || '';
+const voterInput = document.getElementById('voter-name');
+voterInput.value = currentVoter;
+voterInput.oninput = e => {
+  currentVoter = e.target.value.trim() || 'Anonymous';
+  localStorage.setItem('retro_voter', currentVoter);
+  if (activePhase === 'vote') renderVotePhase();
+};
+
+let activePhase = 'collect';
+let ready = { session: false, cards: false, themes: false, actions: false };
+
+// ── FIRESTORE LISTENERS ───────────────────────────────────────────
+onSnapshot(sessionRef, snap => {
+  if (snap.exists()) {
+    const d = snap.data();
+    state.session.name        = d.name        || '';
+    state.session.facilitator = d.facilitator || 'Lizzie';
+    state.session.date        = d.date        || state.session.date;
+    state.revealed            = d.revealed    || false;
+    document.getElementById('session-name').value = state.session.name;
+    document.getElementById('facilitator').value  = state.session.facilitator;
+  }
+  ready.session = true;
+  renderAll();
+});
+
+onSnapshot(cardsRef, snap => {
+  state.cards = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  ready.cards = true;
+  renderAll();
+});
+
+onSnapshot(themesRef, snap => {
+  state.themes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  ready.themes = true;
+  renderAll();
+});
+
+onSnapshot(actionsRef, snap => {
+  state.actions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  ready.actions = true;
+  renderAll();
+});
+
+function renderAll() {
+  if (!Object.values(ready).every(Boolean)) return;
+  renderCollect();
+  if (activePhase === 'reveal')  renderRevealPhase();
+  if (activePhase === 'vote')    renderVotePhase();
+  if (activePhase === 'actions') renderActions();
+  const btn = document.getElementById('reveal-toggle');
+  if (btn) {
+    btn.textContent = state.revealed ? '🙈 Hide All' : '👁️ Reveal All';
+    btn.classList.toggle('danger', state.revealed);
+  }
+}
+
+// ── SESSION INPUTS ────────────────────────────────────────────────
+document.getElementById('session-name').oninput = e => {
+  state.session.name = e.target.value;
+  setDoc(sessionRef, { name: state.session.name }, { merge: true });
+};
+document.getElementById('facilitator').oninput = e => {
+  state.session.facilitator = e.target.value;
+  setDoc(sessionRef, { facilitator: state.session.facilitator }, { merge: true });
+};
+
+// ── PHASE SWITCH ──────────────────────────────────────────────────
+window.showPhase = function(p, btn) {
+  activePhase = p;
+  document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.phase-btn').forEach(x => x.classList.remove('active'));
+  document.getElementById('phase-' + p).classList.add('active');
+  btn.classList.add('active');
+  renderAll();
+};
+
+// ── COLLECT ───────────────────────────────────────────────────────
+window.addCard = async function(col) {
+  const inp = document.getElementById('input-' + col);
+  const text = (inp.value || '').trim();
+  if (!text) return;
+  inp.value = '';
+  await addDoc(cardsRef, { col, text, themeId: null, createdAt: Date.now() });
+};
+
+window.deleteCard = async function(id) {
+  await deleteDoc(doc(db, 'retros', sessionId, 'cards', id));
+};
+
+function renderCollect() {
+  ['stop','start','continue'].forEach(col => {
+    const cards = state.cards.filter(c => c.col === col);
+    document.getElementById('count-' + col).textContent = cards.length;
+    document.getElementById('cards-' + col).innerHTML = cards.map(c => `
+      <div class="card ${state.revealed ? '' : 'hidden'}">
+        ${escapeHtml(c.text)}
+        <button class="card-del" onclick="deleteCard('${c.id}')">×</button>
+      </div>`).join('');
+  });
+  document.getElementById('total-count').textContent = state.cards.length;
+}
+
+// ── REVEAL & GROUP ────────────────────────────────────────────────
+window.toggleReveal = async function() {
+  await setDoc(sessionRef, { revealed: !state.revealed }, { merge: true });
+};
+
+function renderRevealPhase() {
+  ['stop','start','continue'].forEach(col => {
+    const cards = state.cards.filter(c => c.col === col);
+    document.getElementById('reveal-count-' + col).textContent = cards.length;
+    document.getElementById('reveal-cards-' + col).innerHTML = cards.map(c => `
+      <div class="card ${state.revealed ? '' : 'hidden'}">
+        ${escapeHtml(c.text)}
+      </div>`).join('');
+  });
+  const ungrouped = state.cards.filter(c => !c.themeId);
+  document.getElementById('ungrouped-section').style.display = state.revealed ? '' : 'none';
+  document.getElementById('ungrouped-cards').innerHTML = ungrouped.map(c => `
+    <div class="pill" draggable="true" data-id="${c.id}" ondragstart="dragStart(event)" ondragend="dragEnd(event)">
+      <span class="theme-card-tag tag-${c.col}">${c.col.toUpperCase()}</span>
+      ${escapeHtml(c.text.slice(0, 40))}${c.text.length > 40 ? '…' : ''}
+    </div>`).join('') || '<div style="color:#BBB;font-size:12px;">All cards grouped ✓</div>';
+  const grid = document.getElementById('themes-grid');
+  grid.innerHTML = state.themes.map(t => themeHtml(t, false)).join('') + `<div class="add-theme" onclick="addTheme()">+ Add Theme</div>`;
+}
+
+function themeHtml(t, voteMode) {
+  const cards = state.cards.filter(c => c.themeId === t.id);
+  const totalVotes = Object.values(t.votes || {}).reduce((a,b) => a + b, 0);
+  return `
+    <div class="theme theme-drop ${voteMode && isTopTheme(t) ? 'theme-winner' : ''}" data-theme-id="${t.id}" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="drop(event, '${t.id}')">
+      <div class="theme-header">
+        <input class="theme-name" value="${escapeHtml(t.name)}" oninput="renameTheme('${t.id}', this.value)" />
+        <span class="theme-count">${cards.length}</span>
+        ${!voteMode ? `<button class="card-del" style="opacity:1;position:relative;top:0;right:0" onclick="deleteTheme('${t.id}')">×</button>` : ''}
+      </div>
+      ${cards.map(c => `
+        <div class="theme-card">
+          <span class="theme-card-tag tag-${c.col}">${c.col.toUpperCase()}</span>
+          <span style="flex:1">${escapeHtml(c.text)}</span>
+          ${!voteMode ? `<button class="card-del" style="opacity:1;position:relative;top:0;right:0" onclick="unassignCard('${c.id}')">×</button>` : ''}
+        </div>`).join('')}
+      ${voteMode ? `
+        <div class="theme-vote-row">
+          <button class="vote-btn ${(t.votes||{})[currentVoter] ? 'voted' : ''}" onclick="vote('${t.id}')">${(t.votes||{})[currentVoter] ? '✓ Voted' : '🗳️ Vote'}</button>
+          <span class="vote-count">${totalVotes}</span>
+          <span style="font-size:11px;color:#888;">total votes</span>
+        </div>` : ''}
+    </div>`;
+}
+
+window.addTheme = async function() {
+  await addDoc(themesRef, { name: 'New theme', votes: {}, auto: false });
+};
+
+window.deleteTheme = async function(id) {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'retros', sessionId, 'themes', id));
+  state.cards.filter(c => c.themeId === id).forEach(c => {
+    batch.update(doc(db, 'retros', sessionId, 'cards', c.id), { themeId: null });
+  });
+  await batch.commit();
+};
+
+window.renameTheme = async function(id, name) {
+  await updateDoc(doc(db, 'retros', sessionId, 'themes', id), { name });
+};
+
+window.unassignCard = async function(id) {
+  await updateDoc(doc(db, 'retros', sessionId, 'cards', id), { themeId: null });
+};
+
+window.dragStart = function(e) { e.dataTransfer.setData('text/plain', e.target.dataset.id); e.target.classList.add('dragging'); };
+window.dragEnd   = function(e) { e.target.classList.remove('dragging'); };
+window.dragOver  = function(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); };
+window.dragLeave = function(e) { e.currentTarget.classList.remove('drag-over'); };
+window.drop      = async function(e, themeId) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  const cardId = e.dataTransfer.getData('text/plain');
+  await updateDoc(doc(db, 'retros', sessionId, 'cards', cardId), { themeId });
+};
+
+// ── AUTO GROUP ────────────────────────────────────────────────────
+const STOPWORDS = new Set(['the','a','an','and','or','but','to','of','in','on','at','for','with','as','is','it','we','our','i','my','do','doing','should','need','this','that','they','have','has','be','being','been','will','would','can','more','less']);
+function tokenize(text) {
+  return text.toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/).filter(w => w.length > 3 && !STOPWORDS.has(w));
+}
+
+window.autoGroup = async function() {
+  if (!state.revealed) { alert('Reveal cards first 👁️'); return; }
+  const freq = {};
+  state.cards.forEach(c => tokenize(c.text).forEach(w => freq[w] = (freq[w] || 0) + 1));
+  const topWords = Object.entries(freq).filter(([,n]) => n >= 2).sort((a,b) => b[1] - a[1]).slice(0, 6);
+
+  const autoThemeIds = new Set(state.themes.filter(t => t.auto).map(t => t.id));
+  const freedCardIds = new Set(state.cards.filter(c => autoThemeIds.has(c.themeId)).map(c => c.id));
+
+  if (autoThemeIds.size || freedCardIds.size) {
+    const batch = writeBatch(db);
+    autoThemeIds.forEach(id => batch.delete(doc(db, 'retros', sessionId, 'themes', id)));
+    freedCardIds.forEach(id => batch.update(doc(db, 'retros', sessionId, 'cards', id), { themeId: null }));
+    await batch.commit();
+  }
+
+  const assignedIds = new Set();
+  for (const [word] of topWords) {
+    const matching = state.cards.filter(c =>
+      (!c.themeId || freedCardIds.has(c.id)) && !assignedIds.has(c.id) && tokenize(c.text).includes(word)
+    );
+    if (!matching.length) continue;
+    const newRef = await addDoc(themesRef, { name: capitalise(word), auto: true, votes: {} });
+    for (const c of matching) {
+      await updateDoc(doc(db, 'retros', sessionId, 'cards', c.id), { themeId: newRef.id });
+      assignedIds.add(c.id);
+    }
+  }
+};
+function capitalise(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ── VOTE ──────────────────────────────────────────────────────────
+window.vote = async function(themeId) {
+  const voter = currentVoter || 'Anonymous';
+  const t = state.themes.find(x => x.id === themeId);
+  if (!t) return;
+  const themeDocRef = doc(db, 'retros', sessionId, 'themes', themeId);
+  if ((t.votes || {})[voter]) {
+    await updateDoc(themeDocRef, { [`votes.${voter}`]: deleteField() });
+  } else {
+    const used = state.themes.reduce((sum, x) => sum + ((x.votes||{})[voter] ? 1 : 0), 0);
+    if (used >= 3) { alert('You have used all 3 votes — click a voted theme to remove it first.'); return; }
+    await updateDoc(themeDocRef, { [`votes.${voter}`]: 1 });
+  }
+};
+
+function isTopTheme(t) {
+  const sorted = [...state.themes].sort((a,b) =>
+    Object.values(b.votes||{}).reduce((x,y)=>x+y,0) - Object.values(a.votes||{}).reduce((x,y)=>x+y,0)
+  );
+  return sorted.slice(0, 3).includes(t);
+}
+
+function renderVotePhase() {
+  const grid = document.getElementById('vote-themes-grid');
+  if (!state.themes.length) { grid.innerHTML = '<div class="empty-hint">No themes yet — group cards first.</div>'; return; }
+  grid.innerHTML = state.themes.map(t => themeHtml(t, true)).join('');
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────
+window.addAction = async function() {
+  await addDoc(actionsRef, { themeId: '', text: '', owner: '', due: '', createdAt: Date.now() });
+};
+
+window.delAction = async function(id) {
+  await deleteDoc(doc(db, 'retros', sessionId, 'actions', id));
+};
+
+window.updateAction = async function(id, field, val) {
+  await updateDoc(doc(db, 'retros', sessionId, 'actions', id), { [field]: val });
+};
+
+function renderActions() {
+  const list = document.getElementById('actions-list');
+  const themeOpts = ['<option value="">—</option>', ...state.themes.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`)].join('');
+  list.innerHTML = state.actions.map(a => `
+    <div class="actions-grid">
+      <select class="action-input" onchange="updateAction('${a.id}', 'themeId', this.value)">
+        ${themeOpts.replace(`value="${a.themeId}"`, `value="${a.themeId}" selected`)}
+      </select>
+      <input class="action-input" placeholder="What action?" value="${escapeAttr(a.text)}" oninput="updateAction('${a.id}', 'text', this.value)" />
+      <input class="action-input" placeholder="Owner" value="${escapeAttr(a.owner)}" oninput="updateAction('${a.id}', 'owner', this.value)" />
+      <input class="action-input" type="date" value="${escapeAttr(a.due)}" oninput="updateAction('${a.id}', 'due', this.value)" />
+      <button class="action-del" onclick="delAction('${a.id}')">×</button>
+    </div>`).join('') || '<div class="empty-hint">No actions yet — add one to start tracking commitments.</div>';
+}
+
+window.exportActions = function() {
+  const rows = [['Theme','Action','Owner','Due']];
+  state.actions.forEach(a => {
+    const themeName = state.themes.find(t => t.id === a.themeId)?.name || '';
+    rows.push([themeName, a.text, a.owner, a.due]);
+  });
+  const csv = rows.map(r => r.map(c => `"${(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `retro-actions-${state.session.date}.csv`;
+  a.click();
+};
+
+window.copySummary = function() {
+  const lines = [`# Retro: ${state.session.name || 'Untitled'}`, `Date: ${state.session.date}`, `Facilitator: ${state.session.facilitator}`, ''];
+  const sorted = [...state.themes].sort((a,b) => Object.values(b.votes||{}).reduce((x,y)=>x+y,0) - Object.values(a.votes||{}).reduce((x,y)=>x+y,0));
+  lines.push('## Top themes (by votes)');
+  sorted.forEach((t, i) => {
+    const v = Object.values(t.votes||{}).reduce((x,y)=>x+y,0);
+    lines.push(`${i+1}. **${t.name}** (${v} vote${v===1?'':'s'})`);
+  });
+  lines.push('', '## Actions');
+  state.actions.forEach(a => {
+    const t = state.themes.find(x => x.id === a.themeId)?.name || '';
+    lines.push(`- [ ] ${a.text}${a.owner ? ` — @${a.owner}` : ''}${a.due ? ` (due ${a.due})` : ''}${t ? ` [${t}]` : ''}`);
+  });
+  navigator.clipboard.writeText(lines.join('\n'));
+  alert('Summary copied ✓');
+};
+
+// ── NEW SESSION ───────────────────────────────────────────────────
+window.newSession = function() {
+  if (!confirm('Start a new session? A fresh link will open.')) return;
+  const newId = 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  location.href = location.pathname + '?s=' + newId;
+};
+
+// ── SHARE LINK ────────────────────────────────────────────────────
+window.shareLink = function() {
+  navigator.clipboard.writeText(location.href);
+  alert('Link copied! Share with your team 🔗');
+};
+
+// ── HELPERS ───────────────────────────────────────────────────────
+function escapeHtml(s) { return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function escapeAttr(s) { return escapeHtml(s).replace(/"/g,'&quot;'); }
+
+// Init session doc (creates it if it doesn't exist yet)
+setDoc(sessionRef, { date: state.session.date }, { merge: true });
+</script>
+
+</body>
+</html>
